@@ -2,6 +2,17 @@
 dpram_1rw_1r_256x8/
 dpram_1rw_1r_4096x8/
 
+# Simulation & Synthesis temporary outputs (ModelSim, Vivado, Icarus, lock files)
+work/
+transcript
+vsim.wlf
+*.wlf
+*.vcd
+xsim.dir/
+*.jou
+*.pb
+*.lock
+
 # Editor & Python temp files
 __pycache__/
 *~
