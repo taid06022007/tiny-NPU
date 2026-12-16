@@ -1,8 +1,8 @@
 
 `default_nettype none
 module systolic_array #(
-    parameter M          = 16,   // rows (default 16, can override to 24)
-    parameter N          = 16,   // cols (default 16, can override to 24)
+    parameter M          = 16,   /
+    parameter N          = 16,   
     parameter DATA_W     = 8,
     parameter ACC_W      = 32,
     parameter PIPE_STAGE = 32   //?
@@ -10,39 +10,31 @@ module systolic_array #(
     input  wire                        clk,
     input  wire                        rst_n,
     input  wire                        clear_acc,
-    input  wire                        en,   // cho pehos của PE
+    input  wire                        en,   // cho phép của PE
     input  wire                        dtype_fp16,
-    // INT8 input: one column of A per row, one row of B per column (packed)
     input  wire  [M*DATA_W-1:0]        a_col, // 16 x8 bit đầu vào lề trái
     input  wire  [N*DATA_W-1:0]        b_row, // 16x8 đầu vào lề trên 
     // FP16 input (packed)
     input  wire  [M*16-1:0]            a_col_fp16,
     input  wire  [N*16-1:0]            b_row_fp16,
-    // Output: MxN accumulator grid (packed row-major: (i*N + j)*ACC_W +: ACC_W)
+    // đầu ra
     output wire  [M*N*ACC_W-1:0]       acc_out,
     output reg                         acc_valid
 );
-
-    // =========================================================================
-    // Inter-PE wiring (flattened 1D arrays for Verilog-2001 compliance)
-    // =========================================================================
+    // Dây nối 
     wire signed [DATA_W-1:0] a_wire      [0:M*(N+1)-1];
     wire signed [15:0]       a_wire_fp16 [0:M*(N+1)-1];
 
     wire signed [DATA_W-1:0] b_wire      [0:(M+1)*N-1];
     wire signed [15:0]       b_wire_fp16 [0:(M+1)*N-1];
-
     wire signed [DATA_W-1:0] a_pipe      [0:M*N-1];
     wire signed [15:0]       a_pipe_fp16 [0:M*N-1];
 
     wire signed [DATA_W-1:0] b_pipe      [0:M*N-1];
     wire signed [15:0]       b_pipe_fp16 [0:M*N-1];
-
+    
     wire signed [ACC_W-1:0]  pe_acc      [0:M*N-1];
-
-    // =========================================================================
-    // Connect external inputs to wire arrays (column 0 for A, row 0 for B)
-    // =========================================================================
+    // khởi tạo các dây nối ở lề trái và lề trên
     genvar gi, gj;
     generate
         for (gi = 0; gi < M; gi = gi + 1) begin : gen_a_input
@@ -54,10 +46,7 @@ module systolic_array #(
             assign b_wire_fp16[0*N + gj]     = $signed(b_row_fp16[gj*16 +: 16]);
         end
     endgenerate
-
-    // =========================================================================
-    // A-flow pipeline registers (horizontal, at column boundaries)
-    // =========================================================================
+    // khởi tạo các pipe stage  theo lề trái sang phải và nối wire đến chúng wire1 - pipe -wire2
     generate
         for (gi = 0; gi < M; gi = gi + 1) begin : gen_a_pipe_row
             for (gj = 0; gj < N; gj = gj + 1) begin : gen_a_pipe_col
@@ -68,11 +57,13 @@ module systolic_array #(
                         if (!rst_n) begin
                             r_a_pipe      <= {DATA_W{1'b0}};
                             r_a_pipe_fp16 <= 16'd0;
+                            // wire1
                         end else if (en) begin
                             r_a_pipe      <= a_wire[gi*(N+1) + gj];
                             r_a_pipe_fp16 <= a_wire_fp16[gi*(N+1) + gj];
                         end
                     end
+                    // wire2
                     assign a_pipe[gi*N + gj]      = r_a_pipe;
                     assign a_pipe_fp16[gi*N + gj] = r_a_pipe_fp16;
                 end else begin : a_pipe_thru
@@ -82,10 +73,7 @@ module systolic_array #(
             end
         end
     endgenerate
-
-    // =========================================================================
-    // B-flow pipeline registers (vertical, at row boundaries)
-    // =========================================================================
+    // khởi tạo các Pipe theo chiều trên xuống dưới tương trự như trên
     generate
         for (gi = 0; gi < M; gi = gi + 1) begin : gen_b_pipe_row
             for (gj = 0; gj < N; gj = gj + 1) begin : gen_b_pipe_col
@@ -110,10 +98,7 @@ module systolic_array #(
             end
         end
     endgenerate
-
-    // =========================================================================
-    // Instantiate MxN PE grid
-    // =========================================================================
+    // khởi tạo MxN khối PE và cắm cắc đầu dây cho chúng
     generate
         for (gi = 0; gi < M; gi = gi + 1) begin : gen_row
             for (gj = 0; gj < N; gj = gj + 1) begin : gen_col
@@ -139,10 +124,7 @@ module systolic_array #(
             end
         end
     endgenerate
-
-    // =========================================================================
-    // Output accumulator grid
-    // =========================================================================
+    // khởi tạo mảng đường dây để nối từ mảng pe_acc thanh ghi đó ra các đường dây bus 
     generate
         for (gi = 0; gi < M; gi = gi + 1) begin : gen_acc_row
             for (gj = 0; gj < N; gj = gj + 1) begin : gen_acc_col
@@ -150,10 +132,6 @@ module systolic_array #(
             end
         end
     endgenerate
-
-    // =========================================================================
-    // acc_valid: assert after data has propagated through the entire array
-    // =========================================================================
     localparam NUM_A_PIPES   = (N > 1) ? ((N - 1) / PIPE_STAGE) : 0;
     localparam NUM_B_PIPES   = (M > 1) ? ((M - 1) / PIPE_STAGE) : 0;
     localparam DRAIN_LATENCY = M + N + NUM_A_PIPES + NUM_B_PIPES;

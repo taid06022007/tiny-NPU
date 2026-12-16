@@ -1,41 +1,15 @@
-// =============================================================================
-// tb_gemm_sram.v — Standalone GEMM + SRAM Self-Checking Testbench (Verilog-2001)
-//
-// Sơ đồ kết nối kiểm chứng:
-//   [mat_A.hex, mat_B.hex] --($readmemh)--> SRAM0 (64KB, 8-bit)
-//                                              |  ^
-//                                              v  |
-//                  ACC SRAM (256x32b) <---> gemm_ctrl <---> systolic_array (16x16)
-//                                              |
-//                                              v
-//   [mat_C_golden.hex] ----($readmemh)----> So khớp từng phần tử -> Xuất PASS/FAIL ra CMD
-//
-// Tham số dòng lệnh tùy chọn:
-//   (mặc định) : chạy lần lượt cả 3 case (case1, case2, case3)
-//   +CASE=1    : chỉ chạy Case 1 (4x4 * 4x4)
-//   +CASE=2    : chỉ chạy Case 2 (10x14 * 14x12, odd single-tile + requant)
-//   +CASE=3    : chỉ chạy Case 3 (36x50 * 50x28, multi-tile + multi-K ACC SRAM)
-//   +CASE=custom : chạy bộ file gốc ../vectors/{mat_A.hex, mat_B.hex, mat_C_golden.hex}
-// =============================================================================
+
 `timescale 1ns/1ps
 `default_nettype none
 
 module tb_gemm_sram;
     `include "npu_pkg.vh"
     `include "isa_pkg.vh"
-
-    // =========================================================================
-    // 1. Clock & Reset (100 MHz -> chu kỳ 10ns)
-    // =========================================================================
     reg clk;
     reg rst_n;
 
     initial clk = 1'b0;
     always #5 clk = ~clk;
-
-    // =========================================================================
-    // 2. Xuất dạng sóng (SHM cho Cadence SimVision, VCD cho trình mô phỏng khác)
-    // =========================================================================
 `ifdef CADENCE
     initial begin
         $shm_open("waves.shm");
@@ -47,17 +21,13 @@ module tb_gemm_sram;
         $dumpvars(0, tb_gemm_sram);
     end
 `endif
-
-    // =========================================================================
-    // 3. Khai báo tín hiệu kết nối SRAM0, ACC SRAM, gemm_ctrl, systolic_array
-    // =========================================================================
     localparam SRAM0_DEPTH = 16384; // 16KB
     localparam SRAM0_AW    = 14;
 
     // Địa chỉ phân vùng trong SRAM0
-    localparam [15:0] BASE_A = 16'h0000; // Vùng chứa ma trận A (4KB: 0x0000..0x0FFF)
-    localparam [15:0] BASE_B = 16'h1000; // Vùng chứa ma trận B (4KB: 0x1000..0x1FFF)
-    localparam [15:0] BASE_C = 16'h2000; // Vùng chứa kết quả C (8KB: 0x2000..0x3FFF)
+    localparam [15:0] BASE_A = 16'h0000; // Vùng chứa ma trận A 
+    localparam [15:0] BASE_B = 16'h1000; // Vùng chứa ma trận B 
+    localparam [15:0] BASE_C = 16'h2000; // Vùng chứa kết quả C 
 
     // Giao tiếp lệnh điều khiển vào gemm_ctrl
     reg         cmd_valid;
@@ -68,12 +38,12 @@ module tb_gemm_sram;
     reg         cmd_dtype;
     wire        gm_busy, gm_done;
 
-    // Giao tiếp gemm_ctrl <-> SRAM0
+    // Giao tiếp gemm_ctrl và  sram
     wire        gm_rd_en, gm_wr_en;
     wire [SRAM0_AW-1:0] gm_rd_addr, gm_wr_addr;
     wire [7:0]  gm_rd_data, gm_wr_data;
 
-    // Giao tiếp Testbench <-> SRAM0 (chỉ kích hoạt khi gm_busy == 0)
+    // Giao tiếp Testbench và sram
     reg         tb_rd_en, tb_wr_en;
     reg  [15:0] tb_rd_addr, tb_wr_addr;
     reg  [7:0]  tb_wr_data;
@@ -105,12 +75,12 @@ module tb_gemm_sram;
     end
     assign gm_rd_data = sram0_dout_a;
 
-    // Giao tiếp gemm_ctrl <-> ACC SRAM (256 x 32-bit)
+    // Giao tiếp gemm_ctrlvà ACCSRAM
     wire               acc_rd_en, acc_wr_en;
     wire [7:0]         acc_rd_addr, acc_wr_addr;
     wire signed [31:0] acc_rd_data, acc_wr_data;
 
-    // Giao tiếp gemm_ctrl <-> systolic_array (16x16, packed Verilog-2001 buses)
+    // Giao tiếp gemm_ctrl  systolic_array 
     wire               sa_clear, sa_en;
     wire               sa_dtype_fp16;
     wire [16*8-1:0]    sa_a_col;
@@ -119,10 +89,7 @@ module tb_gemm_sram;
     wire [16*16-1:0]   sa_b_row_fp16;
     wire [16*16*32-1:0] sa_acc;
     wire               sa_acc_valid;
-
-    // =========================================================================
-    // 4. Khởi tạo các Module Phần cứng (DUT)
-    // =========================================================================
+    // Kết nối các module
     sram_dp #(
         .DEPTH (SRAM0_DEPTH),
         .WIDTH (8)
@@ -218,10 +185,6 @@ module tb_gemm_sram;
         .acc_out    (sa_acc),
         .acc_valid  (sa_acc_valid)
     );
-
-    // =========================================================================
-    // 5. Tín hiệu Debug đặt sẵn ở top để kéo nhanh vào cửa sổ SimVision
-    // =========================================================================
     wire [3:0]         dbg_fsm_state  = u_gemm_ctrl.state;
     wire [7:0]         dbg_m_tile     = u_gemm_ctrl.m_tile_r;
     wire [7:0]         dbg_n_tile     = u_gemm_ctrl.n_tile_r;
@@ -238,10 +201,7 @@ module tb_gemm_sram;
     wire signed [31:0] dbg_pe01_acc   = $signed(sa_acc[(0*16 + 1)*32 +: 32]);
     wire signed [31:0] dbg_pe10_acc   = $signed(sa_acc[(1*16 + 0)*32 +: 32]);
     wire signed [31:0] dbg_pe11_acc   = $signed(sa_acc[(1*16 + 1)*32 +: 32]);
-
-    // =========================================================================
-    // 6. Bộ đệm trung gian dùng cho $readmemh đọc file từ Python
-    // =========================================================================
+    // bô đệm trung gian để đọc data từ python hex
     localparam MAX_ELEMS = 16384; // Đủ cho ma trận tới 128x128 = 16KB
     reg [15:0]       cfg_words      [0:5];
     reg [7:0]        hex_mat_A      [0:MAX_ELEMS-1];
@@ -252,10 +212,7 @@ module tb_gemm_sram;
     integer total_cases_run;
     integer total_cases_pass;
     integer total_cases_fail;
-
-    // =========================================================================
-    // 7. Task đọc / ghi 1 byte trên SRAM0 qua cổng Testbench
-    // =========================================================================
+    // task  ghi byte lên sram
     task sram0_write_byte;
         input [15:0] addr;
         input [7:0]  data;
@@ -269,7 +226,7 @@ module tb_gemm_sram;
             tb_wr_en   = 1'b0;
         end
     endtask
-
+    // task doc byte sram
     task sram0_read_byte;
         input  [15:0] addr;
         output [7:0]  data;
@@ -278,17 +235,12 @@ module tb_gemm_sram;
             tb_rd_en   = 1'b1;
             tb_rd_addr = addr;
             @(posedge clk);
-            // Chờ qua sườn âm + DELAY=3ns của model OpenRAM (vẫn nằm trong cùng chu kỳ đọc 10ns)
             @(negedge clk);
             #4;
             data       = sram0_dout_a;
             tb_rd_en   = 1'b0;
         end
     endtask
-
-    // =========================================================================
-    // 8. Task chạy 1 kịch bản test từ thư mục chứa mat_A.hex, mat_B.hex, mat_C_golden.hex
-    // =========================================================================
     task run_vector_case;
         input [8*64-1:0] case_label;
         input [8*24-1:0] vec_dir;
@@ -467,11 +419,8 @@ module tb_gemm_sram;
                 end
             end
         end
-    endtask
-
-    // =========================================================================
-    // 9. Luồng chạy chính (Main Stimulus)
-    // =========================================================================
+    endtask 
+    // luồng khởi tạo và chạy chính
     reg [8*16-1:0] selected_case;
 
     initial begin
@@ -500,12 +449,6 @@ module tb_gemm_sram;
         repeat (5) @(posedge clk);
         rst_n = 1'b1;
         repeat (3) @(posedge clk);
-
-        $display("========================================================================");
-        $display("  STANDALONE GEMM + SRAM RTL VERIFICATION (Cadence Xcelium / SimVision)");
-        $display("  Golden Reference : python/golden/gemm_ref.py ($readmemh)");
-        $display("========================================================================");
-
         selected_case = {16{8'd0}};
         if ($value$plusargs("CASE=%s", selected_case)) begin
             if (selected_case == "1")
@@ -526,9 +469,6 @@ module tb_gemm_sram;
             run_vector_case("Case 2: Odd 10x14 * 14x12 (Single Tile + Requant)", "../vectors/case2");
             run_vector_case("Case 3: Large 36x50 * 50x28 (Multi-Tile + Multi-K ACC SRAM)", "../vectors/case3");
         end
-
-        $display("");
-        $display("========================================================================");
         $display("  FINAL VERIFICATION SUMMARY");
         $display("    Total Cases Run : %0d", total_cases_run);
         $display("    Passed          : %0d", total_cases_pass);
@@ -537,8 +477,6 @@ module tb_gemm_sram;
             $display("  >>> OVERALL STATUS: ALL GEMM MATRIX TESTS PASSED! <<<");
         else
             $display("  >>> OVERALL STATUS: VERIFICATION FAILED! <<<");
-        $display("========================================================================");
-
         repeat (5) @(posedge clk);
         $finish;
     end
