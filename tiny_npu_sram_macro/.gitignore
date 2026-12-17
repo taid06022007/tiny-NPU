@@ -4,6 +4,26 @@
 /sram_macros/dpram_1rw_1r_256x8/
 /sram_macros/dpram_1rw_1r_4096x8/
 
+# Cadence Xcelium / SimVision temporary outputs
+sim/xcelium.d/
+sim/.simvision/
+sim/waves.shm/
+sim/*.log
+sim/*.history
+sim/*.key
+sim/simvision*.diag
+
+# Cadence Genus & Synthesis generated outputs (giu lai thu muc nho .gitkeep)
+syn/logs/*
+!syn/logs/.gitkeep
+syn/outputs/*
+!syn/outputs/.gitkeep
+syn/reports/*
+!syn/reports/.gitkeep
+syn/fv/
+syn/genus.log*
+syn/genus.cmd*
+
 # Editor & Python temp files
 __pycache__/
 *~

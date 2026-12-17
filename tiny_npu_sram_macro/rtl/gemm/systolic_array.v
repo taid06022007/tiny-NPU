@@ -1,11 +1,11 @@
 
 `default_nettype none
 module systolic_array #(
-    parameter M          = 16,   /
+    parameter M          = 16,   
     parameter N          = 16,   
     parameter DATA_W     = 8,
     parameter ACC_W      = 32,
-    parameter PIPE_STAGE = 32   //?
+    parameter PIPE_STAGE = 32   //
 )(
     input  wire                        clk,
     input  wire                        rst_n,

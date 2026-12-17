@@ -19,6 +19,18 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
+# =============================================================================
+# Cau hinh moi truong EDA (tuy chinh theo may / server cua ban)
+# Bo dau '#' va dien dung duong dan moi truong truoc khi chay:
+# =============================================================================
+# source /path/to/your/cadence_env.sh
+# module load xcelium
+# export PATH="/path/to/xcelium/bin:$PATH"
+#
+# (Neu ban dung tool EDA khac nhu ModelSim/Questa, Icarus, Vivado xsim,
+#  co the dung truc tiep filelist.f ma khong can script Xcelium nay.)
+# =============================================================================
+
 MODE="${1:-all}"
 SUBCASE="${2:-all}"
 

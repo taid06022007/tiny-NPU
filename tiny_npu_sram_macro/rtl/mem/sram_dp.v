@@ -36,7 +36,7 @@ module sram_dp #(
     input  wire  [WIDTH-1:0]    din_b,
     output wire  [WIDTH-1:0]    dout_b
 );
-
+// Lớp wrapper theo chân cổng , bao và chia các bank
 `ifdef USE_SRAM_MACRO
     // Thiết kế không đọc từ Port B , khóa cứng ngõ ra dout_b về 0
     assign dout_b = {WIDTH{1'b0}};
@@ -99,14 +99,14 @@ module sram_dp #(
                     .clk0   (clk),
                     .csb0   (~wr_act),
                     .web0   (~wr_act),
-                    .ADDR0  (addr_b[7:0]),
-                    .DIN0   (din_b[gi*8 +: 8]),
-                    .DOUT0  (unused_acc_dout0[gi]),
+                    .addr0  (addr_b[7:0]),
+                    .din0   (din_b[gi*8 +: 8]),
+                    .dout0  (unused_acc_dout0[gi]),
                     // Port 1 (R) : Dùng làm cổng Đọc
                     .clk1   (clk),
                     .csb1   (~rd_act),
-                    .ADDR1  (addr_a[7:0]),
-                    .DOUT1  (macro_dout_a[gi*8 +: 8])
+                    .addr1  (addr_a[7:0]),
+                    .dout1  (macro_dout_a[gi*8 +: 8])
                 );
             end
         end

@@ -1,14 +1,12 @@
-// OpenRAM SRAM model (adapted from Lab FreePDK45 dpram_1rw_1r_128x8.v)
+// OpenRAM SRAM model
 // Words: 256
 // Word size: 8
 
-`timescale 1ns/1ps
-
 module dpram_1rw_1r_256x8(
 // Port 0: RW
-    clk0,csb0,web0,ADDR0,DIN0,DOUT0,
+    clk0,csb0,web0,addr0,din0,dout0,
 // Port 1: R
-    clk1,csb1,ADDR1,DOUT1
+    clk1,csb1,addr1,dout1
   );
 
   parameter DATA_WIDTH = 8 ;
@@ -20,50 +18,58 @@ module dpram_1rw_1r_256x8(
   input  clk0; // clock
   input   csb0; // active low chip select
   input  web0; // active low write control
-  input [ADDR_WIDTH-1:0]  ADDR0;
-  input [DATA_WIDTH-1:0]  DIN0;
-  output [DATA_WIDTH-1:0] DOUT0;
+  input [ADDR_WIDTH-1:0]  addr0;
+  input [DATA_WIDTH-1:0]  din0;
+  output [DATA_WIDTH-1:0] dout0;
   input  clk1; // clock
   input   csb1; // active low chip select
-  input [ADDR_WIDTH-1:0]  ADDR1;
-  output [DATA_WIDTH-1:0] DOUT1;
+  input [ADDR_WIDTH-1:0]  addr1;
+  output [DATA_WIDTH-1:0] dout1;
 
   reg  csb0_reg;
   reg  web0_reg;
-  reg [ADDR_WIDTH-1:0]  ADDR0_reg;
-  reg [DATA_WIDTH-1:0]  DIN0_reg;
-  reg [DATA_WIDTH-1:0]  DOUT0;
+  reg [ADDR_WIDTH-1:0]  addr0_reg;
+  reg [DATA_WIDTH-1:0]  din0_reg;
+  reg [DATA_WIDTH-1:0]  dout0;
 
   // All inputs are registers
   always @(posedge clk0)
   begin
     csb0_reg = csb0;
     web0_reg = web0;
-    ADDR0_reg = ADDR0;
-    DIN0_reg = DIN0;
-    DOUT0 <= 8'bx;
+    addr0_reg = addr0;
+    din0_reg = din0;
+    dout0 <= 8'bx;
+    if ( !csb0_reg && web0_reg ) 
+      $display($time," Reading %m addr0=%b dout0=%b",addr0_reg,mem[addr0_reg]);
+    if ( !csb0_reg && !web0_reg )
+      $display($time," Writing %m addr0=%b din0=%b",addr0_reg,din0_reg);
   end
 
   reg  csb1_reg;
-  reg [ADDR_WIDTH-1:0]  ADDR1_reg;
-  reg [DATA_WIDTH-1:0]  DOUT1;
+  reg [ADDR_WIDTH-1:0]  addr1_reg;
+  reg [DATA_WIDTH-1:0]  dout1;
 
   // All inputs are registers
   always @(posedge clk1)
   begin
     csb1_reg = csb1;
-    ADDR1_reg = ADDR1;
-    DOUT1 <= 8'bx;
+    addr1_reg = addr1;
+    if (!csb0 && !web0 && !csb1 && (addr0 == addr1))
+         $display($time," WARNING: Writing and reading addr0=%b and addr1=%b simultaneously!",addr0,addr1);
+    dout1 <= 8'bx;
+    if ( !csb1_reg ) 
+      $display($time," Reading %m addr1=%b dout1=%b",addr1_reg,mem[addr1_reg]);
   end
 
-  reg [DATA_WIDTH-1:0]    mem [0:RAM_DEPTH-1];
+reg [DATA_WIDTH-1:0]    mem [0:RAM_DEPTH-1];
 
   // Memory Write Block Port 0
   // Write Operation : When web0 = 0, csb0 = 0
   always @ (negedge clk0)
   begin : MEM_WRITE0
     if ( !csb0_reg && !web0_reg )
-        mem[ADDR0_reg] = DIN0_reg;
+        mem[addr0_reg] = din0_reg;
   end
 
   // Memory Read Block Port 0
@@ -71,7 +77,7 @@ module dpram_1rw_1r_256x8(
   always @ (negedge clk0)
   begin : MEM_READ0
     if (!csb0_reg && web0_reg)
-       DOUT0 <= #(DELAY) mem[ADDR0_reg];
+       dout0 <= #(DELAY) mem[addr0_reg];
   end
 
   // Memory Read Block Port 1
@@ -79,7 +85,7 @@ module dpram_1rw_1r_256x8(
   always @ (negedge clk1)
   begin : MEM_READ1
     if (!csb1_reg)
-       DOUT1 <= #(DELAY) mem[ADDR1_reg];
+       dout1 <= #(DELAY) mem[addr1_reg];
   end
 
 endmodule
