@@ -17,14 +17,12 @@ Dự án gồm 3 thư mục chính liên kết chặt chẽ với nhau theo đú
 - Viết lại lớp Wrapper bộ nhớ (`sram_dp.v`) để ghép nối, giải mã chọn Bank và đồng bộ tín hiệu đọc/ghi giữa bộ điều khiển trung tâm với các khối SRAM Macro thực tế.
 - Tích hợp sẵn luồng tổng hợp mạch phẳng (Flat Synthesis) trên **Cadence Genus** (`syn/`).
 
-### 3. [`ProcessDesignKit/`](./ProcessDesignKit) — Thư viện Công nghệ FreePDK45 (CMOS 45nm)
-- **Nguồn gốc:** Lấy và tinh gọn từ bộ thư viện mã nguồn mở [mflowgen/freepdk-45nm](https://github.com/mflowgen/freepdk-45nm) (FreePDK45 + NanGate Open Cell Library 45nm), chỉ giữ lại đúng các file cần thiết cho luồng **RTL → Tổng hợp (Synthesis) → Mô phỏng mức cổng (Gate-Level Simulation)** (đã lược bỏ toàn bộ phần Physical/P&R).
-- **Mục đích sử dụng:** Cung cấp thư viện Standard Cell 45nm để tổng hợp mã RTL (`tiny_npu_sram_macro`) ra Gate-Level Netlist và chạy kiểm chứng Gate-Level Simulation.
-- **Các đuôi file chính (liên quan mật thiết với nhau):**
-  - **`.lib`** (`stdcells.lib`, `stdcells-wc.lib`, `stdcells-bc.lib`): Mô tả đặc tính thời gian (delay) và công suất của từng cổng logic ở 3 góc hoạt động (Typical / Slow / Fast) — dùng cho bước **Tổng hợp mạch (Synthesis)** (Cadence Genus, Yosys) để tạo ra Gate-Level Netlist và file độ trễ `.sdf`.
-  - **`.v`** (`stdcells.v`): Mô hình Verilog mô tả hoạt động logic và timing của chính các cổng đó — dùng cho bước **Gate-Level Simulation** (chạy được trên Cadence Xcelium, ModelSim/QuestaSim, Icarus Verilog, Vivado `xsim`).
-  - *(Hai file `.lib` và `.v` luôn đi liền với nhau vì cùng mô tả một tập Standard Cell duy nhất: `.lib` giúp công cụ tổng hợp chọn cổng và tính delay, còn `.v` giúp trình mô phỏng hiểu và chạy lại đúng các cổng đó.)*
-  - Đi kèm sẵn các file cấu hình đường dẫn tự động (`pdk_env.sh`, `pdk_setup.tcl`, `stdcells.f`) để ai clone repo về cũng sử dụng được ngay.
+### 3. [`ProcessDesignKit/`](./ProcessDesignKit) — Thư viện Công nghệ (FreePDK45 45nm & SkyWater SKY130 130nm)
+- **`freepdk-45nm/`** *(thư viện chính dùng cho `tiny_npu_sram_macro` để khớp với OpenRAM 45nm SRAM Macro)*:
+  - **Nguồn gốc:** Lấy và tinh gọn từ bộ thư viện mã nguồn mở [mflowgen/freepdk-45nm](https://github.com/mflowgen/freepdk-45nm) (FreePDK45 + NanGate Open Cell Library 45nm), chỉ giữ lại đúng các file cần thiết cho luồng **RTL → Tổng hợp (Synthesis) → Mô phỏng mức cổng (Gate-Level Simulation)**.
+  - **Các file chính:** `.lib` (`stdcells.lib`, `stdcells-wc.lib`, `stdcells-bc.lib`) mô tả timing/power ở 3 góc hoạt động (Typical / Slow / Fast) cho Synthesis (Cadence Genus, Yosys), đi liền với `.v` (`stdcells.v`) cho Gate-Level Simulation (Cadence Xcelium, ModelSim/QuestaSim, Icarus Verilog, Vivado `xsim`).
+- **`pdk_sky130nm/`** *(đính kèm riêng cho cộng đồng GitHub muốn tổng hợp / mô phỏng mức cổng trên tiến trình mở SkyWater SKY130 130nm)*:
+  - Gồm 3 file cốt lõi cho họ cell mật độ cao `sky130_fd_sc_hd`: `sky130_fd_sc_hd__tt_025C_1v80.lib` (Liberty Typical corner, 1.80V, 25°C), `sky130_fd_sc_hd.v` (mô hình Verilog cho GLS) và `primitives.v` (các UDP/primitive nền bắt buộc nạp cùng khi chạy GLS).
 
 ---
 Chi tiết về kiến trúc, những phần đã chỉnh sửa và cấu trúc file của từng giai đoạn được trình bày cụ thể trong file `README.md` bên trong mỗi thư mục.

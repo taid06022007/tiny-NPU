@@ -17,7 +17,6 @@ cd "$SCRIPT_DIR"
 # =============================================================================
 # source /path/to/your/cadence_env.sh
 # module load xcelium
-# source "../../ProcessDesignKit/pdk_env.sh"
 #
 # (Neu ban dung tool EDA khac nhu ModelSim/Questa, Icarus, Vivado xsim,
 #  co the dung truc tiep filelist_macro.f kem co +define+USE_SRAM_MACRO.)

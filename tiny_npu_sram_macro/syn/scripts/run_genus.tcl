@@ -8,7 +8,7 @@ set CLK_PERIOD   [expr {[info exists env(CLK_PERIOD)] ? $env(CLK_PERIOD) : 10.0}
 set script_dir   [file dirname [file normalize [info script]]]
 set syn_dir      [file dirname $script_dir]
 set project_dir  [file dirname $syn_dir]
-set pdk_dir      "$project_dir/pdk"
+set repo_root    [file dirname $project_dir]
 set rtl_dir      "$project_dir/rtl"
 set macro_dir    "$project_dir/sram_macros"
 set output_dir   "$syn_dir/outputs"
@@ -19,7 +19,18 @@ file mkdir $output_dir $report_dir
 set_db max_cpus_per_server 8
 
 # Nap thu vien Liberty (.lib) — dat standard_lib dau tien de lay he don vi chuan (1ns / 1ff)
-set standard_lib "$pdk_dir/NangateOpenCellLibrary_typical.lib"
+set repo_std_lib   "$repo_root/ProcessDesignKit/freepdk-45nm/stdcells.lib"
+set server_std_lib "$project_dir/pdk/NangateOpenCellLibrary_typical.lib"
+if {[file exists $repo_std_lib]} {
+    set standard_lib $repo_std_lib
+} elseif {[file exists $server_std_lib]} {
+    set standard_lib $server_std_lib
+} else {
+    puts "ERROR: Standard cell library not found!"
+    puts "       Checked: $repo_std_lib"
+    puts "       Checked: $server_std_lib"
+    exit 1
+}
 set sram4k_lib   "$macro_dir/dpram_1rw_1r_4096x8_TT_1p0V_25C.lib"
 set sram256_lib  "$macro_dir/dpram_1rw_1r_256x8_TT_1p0V_25C.lib"
 
