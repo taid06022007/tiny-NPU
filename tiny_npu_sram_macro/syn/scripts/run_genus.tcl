@@ -1,9 +1,6 @@
-# =============================================================================
-# Cadence Genus Synthesis Script (Flat 1-Step — INT8 GEMM Engine + SRAM Macros)
-# =============================================================================
+# tcl
 set top_module   "gemm_top"
 set CLK_PERIOD   [expr {[info exists env(CLK_PERIOD)] ? $env(CLK_PERIOD) : 10.0}]
-
 # Tu dong xac dinh thu muc goc du an tu vi tri script (syn/scripts/run_genus.tcl)
 set script_dir   [file dirname [file normalize [info script]]]
 set syn_dir      [file dirname $script_dir]
@@ -33,11 +30,12 @@ if {[file exists $repo_std_lib]} {
 }
 set sram4k_lib   "$macro_dir/dpram_1rw_1r_4096x8_TT_1p0V_25C.lib"
 set sram256_lib  "$macro_dir/dpram_1rw_1r_256x8_TT_1p0V_25C.lib"
-
+# Doc cac File thu vien
 read_libs [list $standard_lib $sram4k_lib $sram256_lib]
-
 # Doc RTL Verilog (INT8 only) va Elaborate
+# Include
 set_db init_hdl_search_path [list "$rtl_dir/pkg" "$rtl_dir/mem" "$rtl_dir/gemm"]
+# gom rtl file
 set rtl_files [list \
     "$rtl_dir/mem/sram_dp.v" \
     "$rtl_dir/gemm/mac_int8.v" \
@@ -46,7 +44,7 @@ set rtl_files [list \
     "$rtl_dir/gemm/gemm_ctrl.v" \
     "$rtl_dir/gemm/gemm_top.v" \
 ]
-
+# doc cac file rtl
 read_hdl -sv -define USE_SRAM_MACRO $rtl_files
 elaborate $top_module
 
