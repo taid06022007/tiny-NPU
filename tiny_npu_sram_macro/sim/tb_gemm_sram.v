@@ -35,7 +35,6 @@ module tb_gemm_sram;
     reg  [15:0] cmd_M, cmd_N, cmd_K;
     reg  [7:0]  cmd_flags;
     reg  [15:0] cmd_imm;
-    reg         cmd_dtype;
     wire        gm_busy, gm_done;
 
     // Giao tiếp gemm_ctrl và  sram
@@ -82,11 +81,8 @@ module tb_gemm_sram;
 
     // Giao tiếp gemm_ctrl  systolic_array 
     wire               sa_clear, sa_en;
-    wire               sa_dtype_fp16;
     wire [16*8-1:0]    sa_a_col;
     wire [16*8-1:0]    sa_b_row;
-    wire [16*16-1:0]   sa_a_col_fp16;
-    wire [16*16-1:0]   sa_b_row_fp16;
     wire [16*16*32-1:0] sa_acc;
     wire               sa_acc_valid;
     // Kết nối các module
@@ -142,7 +138,6 @@ module tb_gemm_sram;
         .cmd_K         (cmd_K),
         .cmd_flags     (cmd_flags),
         .cmd_imm       (cmd_imm),
-        .cmd_dtype     (cmd_dtype),
         .sram_rd_en    (gm_rd_en),
         .sram_rd_addr  (gm_rd_addr),
         .sram_rd_data  (gm_rd_data),
@@ -160,9 +155,6 @@ module tb_gemm_sram;
         .sa_a_col      (sa_a_col),
         .sa_b_row      (sa_b_row),
         .sa_acc        (sa_acc),
-        .dtype_fp16    (sa_dtype_fp16),
-        .sa_a_col_fp16 (sa_a_col_fp16),
-        .sa_b_row_fp16 (sa_b_row_fp16),
         .busy          (gm_busy),
         .done          (gm_done)
     );
@@ -177,11 +169,8 @@ module tb_gemm_sram;
         .rst_n      (rst_n),
         .clear_acc  (sa_clear),
         .en         (sa_en),
-        .dtype_fp16 (sa_dtype_fp16),
         .a_col      (sa_a_col),
         .b_row      (sa_b_row),
-        .a_col_fp16 (sa_a_col_fp16),
-        .b_row_fp16 (sa_b_row_fp16),
         .acc_out    (sa_acc),
         .acc_valid  (sa_acc_valid)
     );
@@ -346,7 +335,6 @@ module tb_gemm_sram;
                 cmd_flags[FLAG_TRANSPOSE_B] = transpose_b;
                 cmd_flags[FLAG_REQUANT]     = do_requant;
                 cmd_imm   = imm_val;
-                cmd_dtype = 1'b0; // INT8 mode
                 @(posedge clk);
                 @(negedge clk);
                 cmd_valid = 1'b0;
@@ -438,7 +426,6 @@ module tb_gemm_sram;
         cmd_K      = 16'd0;
         cmd_flags  = 8'd0;
         cmd_imm    = 16'd0;
-        cmd_dtype  = 1'b0;
         tb_rd_en   = 1'b0;
         tb_wr_en   = 1'b0;
         tb_rd_addr = 16'd0;

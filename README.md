@@ -11,10 +11,11 @@ Dự án gồm 3 thư mục chính liên kết chặt chẽ với nhau theo đú
 - Sử dụng mô hình bộ nhớ SRAM viết ở mức hành vi (Behavioral RTL).
 - Kết hợp lớp kiểm chứng bằng Python (Golden Model) để tự động sinh dữ liệu ma trận `.hex` và kiểm tra tính đúng đắn của thuật toán phần cứng trên trình mô phỏng Cadence Xcelium.
 
-### 2. [`tiny_npu_sram_macro/`](./tiny_npu_sram_macro) — Phiên bản Tích hợp SRAM Macro (Verilog & OpenRAM 45nm)
-- Chuyển đổi toàn bộ thiết kế từ SystemVerilog (`.sv`) sang chuẩn **Verilog-2001** (`.v`) để phục vụ tổng hợp mạch.
+### 2. [`tiny_npu_sram_macro/`](./tiny_npu_sram_macro) — Phiên bản Tích hợp SRAM Macro (Verilog & OpenRAM 45nm, INT8)
+- Chuyển đổi toàn bộ thiết kế từ SystemVerilog (`.sv`) sang chuẩn **Verilog-2001** (`.v`) và tinh gọn lõi tính toán chỉ giữ **MAC INT8 (`INT8 × INT8 → INT32`)** để tối ưu diện tích, công suất và phục vụ tổng hợp mạch ASIC.
 - Sử dụng Memory Compiler mã nguồn mở **OpenRAM** với thư viện công nghệ **FreePDK45 (45nm)** để tạo các khối cứng SRAM Macro cho `SRAM0` (4 khối `4096x8`) và `ACC SRAM` (4 khối `256x8`).
 - Viết lại lớp Wrapper bộ nhớ (`sram_dp.v`) để ghép nối, giải mã chọn Bank và đồng bộ tín hiệu đọc/ghi giữa bộ điều khiển trung tâm với các khối SRAM Macro thực tế.
+- Tích hợp sẵn luồng tổng hợp mạch phẳng (Flat Synthesis) trên **Cadence Genus** (`syn/`).
 
 ### 3. [`ProcessDesignKit/`](./ProcessDesignKit) — Thư viện Công nghệ FreePDK45 (CMOS 45nm)
 - **Nguồn gốc:** Lấy và tinh gọn từ bộ thư viện mã nguồn mở [mflowgen/freepdk-45nm](https://github.com/mflowgen/freepdk-45nm) (FreePDK45 + NanGate Open Cell Library 45nm), chỉ giữ lại đúng các file cần thiết cho luồng **RTL → Tổng hợp (Synthesis) → Mô phỏng mức cổng (Gate-Level Simulation)** (đã lược bỏ toàn bộ phần Physical/P&R).

@@ -13,9 +13,8 @@
 // 3. SRAM Wrapper (khi có +define+USE_SRAM_MACRO sẽ ghép các khối Macro ở trên)
 ../rtl/mem/sram_dp.v
 
-// 4. GEMM Engine Core (MAC -> PE -> 16x16 Systolic Array -> Tiling Controller)
+// 4. GEMM Engine Core (MAC INT8 -> PE -> 16x16 Systolic Array -> Tiling Controller)
 ../rtl/gemm/mac_int8.v
-../rtl/gemm/mac_fp16.v
 ../rtl/gemm/pe.v
 ../rtl/gemm/systolic_array.v
 ../rtl/gemm/gemm_ctrl.v
