@@ -1,6 +1,4 @@
-// =============================================================================
-// Top-Level GEMM Engine with Dual-Port SRAM Macros (INT8 only) — Verilog-2001
-// =============================================================================
+
 `default_nettype none
 
 module gemm_top #(
@@ -14,7 +12,7 @@ module gemm_top #(
     input  wire                   clk,
     input  wire                   rst_n,
 
-    // Command interface (Host <-> gemm_ctrl)
+    // interfopce tb và bộ điều khiển GEMM
     input  wire                   cmd_valid,
     input  wire  [15:0]           cmd_src0,
     input  wire  [15:0]           cmd_src1,
@@ -27,7 +25,7 @@ module gemm_top #(
     output wire                   gm_busy,
     output wire                   gm_done,
 
-    // Host SRAM0 access interface
+    // giao tiếp giữa test bench và SRAM
     input  wire                   host_rd_en,
     input  wire  [SRAM0_AW-1:0]   host_rd_addr,
     output wire  [DATA_W-1:0]     host_rd_data,
@@ -36,7 +34,7 @@ module gemm_top #(
     input  wire  [DATA_W-1:0]     host_wr_data
 );
 
-    // gemm_ctrl <-> SRAM0 signals
+   // giao tiếp bộ điều khiển GEMM và SRAM
     wire                  gm_rd_en;
     wire [SRAM0_AW-1:0]   gm_rd_addr;
     wire [DATA_W-1:0]     gm_rd_data;
@@ -44,7 +42,7 @@ module gemm_top #(
     wire [SRAM0_AW-1:0]   gm_wr_addr;
     wire [DATA_W-1:0]     gm_wr_data;
 
-    // Mux SRAM0 access between Host and gemm_ctrl
+    // Muxed để cấp quyền cho test bench(Host) hoặc gemm_ctrl tới SRAM0 dp
     wire                  sram0_en_a   = gm_busy ? gm_rd_en   : host_rd_en;
     wire [SRAM0_AW-1:0]   sram0_addr_a = gm_busy ? gm_rd_addr : host_rd_addr;
     wire [DATA_W-1:0]     sram0_dout_a;
@@ -57,7 +55,7 @@ module gemm_top #(
     assign gm_rd_data   = sram0_dout_a;
     assign host_rd_data = sram0_dout_a;
 
-    // gemm_ctrl <-> ACC SRAM signals
+    // giao tiếp giữa gemm và accsram dual port
     wire                    acc_rd_en;
     wire [7:0]              acc_rd_addr;
     wire signed [ACC_W-1:0] acc_rd_data;
@@ -65,7 +63,7 @@ module gemm_top #(
     wire [7:0]              acc_wr_addr;
     wire signed [ACC_W-1:0] acc_wr_data;
 
-    // gemm_ctrl <-> Systolic Array signals
+    // giao tiếp giữa  systolic array và gemm
     wire                             sa_clear;
     wire                             sa_en;
     wire [ARRAY_M*DATA_W-1:0]        sa_a_col_flat;
@@ -73,7 +71,7 @@ module gemm_top #(
     wire [ARRAY_M*ARRAY_N*ACC_W-1:0] sa_acc_flat;
     wire                             sa_acc_valid;
 
-    // SRAM0 (16 KB = 4x 4096x8 OpenRAM macros)
+    // khởi tạo các khối module SRAM0 , ACCSRAM , SYSTOLIC ARRAY và GEMM_CTRL
     sram_dp #(
         .DEPTH  (SRAM0_DEPTH),
         .WIDTH  (DATA_W),
@@ -92,7 +90,6 @@ module gemm_top #(
         .dout_b ()
     );
 
-    // ACC SRAM (1 KB = 4x 256x8 OpenRAM macros)
     sram_dp #(
         .DEPTH  (256),
         .WIDTH  (ACC_W),
@@ -111,7 +108,6 @@ module gemm_top #(
         .dout_b ()
     );
 
-    // GEMM Tiling Controller (INT8)
     gemm_ctrl #(
         .ARRAY_M     (ARRAY_M),
         .ARRAY_N     (ARRAY_N),
@@ -151,7 +147,6 @@ module gemm_top #(
         .done         (gm_done)
     );
 
-    // 16x16 INT8 Systolic Array
     systolic_array #(
         .M      (ARRAY_M),
         .N      (ARRAY_N),
