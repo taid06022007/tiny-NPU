@@ -22,7 +22,7 @@ set_input_delay  -clock clk -min 0.10                        $non_clk_inputs
 set_output_delay -clock clk -max [expr {$CLK_PERIOD * 0.25}] [all_outputs]
 set_output_delay -clock clk -min 0.10                        [all_outputs]
 # (driving cell) , dung dau ra (load)
-# nó chính là các gate logic AND , MUX trước khi vào các FF , để chọn hoặc gì đó
+# nó chính là các gate logic AND , MUX trước khi vào các FF , ở đầu vào của của Port trước khi đi sâu vào bên trong gemm_top
 set_driving_cell -lib_cell INV_X2 -pin ZN $non_clk_inputs
 set_load 7.0 [all_outputs]
 # So chan cong flip flop ma 1 ngo ra duy nhat phai keo cung luc

@@ -4,7 +4,7 @@
 /sram_macros/dpram_1rw_1r_256x8/
 /sram_macros/dpram_1rw_1r_4096x8/
 
-# Cadence Xcelium / SimVision temporary outputs
+# Cadence Xcelium / SimVision temporary outputs & waveforms
 sim/xcelium.d/
 sim/.simvision/
 sim/waves.shm/
@@ -13,16 +13,13 @@ sim/*.history
 sim/*.key
 sim/simvision*.diag
 
-# Cadence Genus & Synthesis generated outputs (giu lai thu muc nho .gitkeep)
-syn/logs/*
-!syn/logs/.gitkeep
-syn/outputs/*
-!syn/outputs/.gitkeep
-syn/reports/*
-!syn/reports/.gitkeep
+# Cadence Genus large / temporary files (gemm_top.sdf >100MB committed as .zip)
+syn/outputs/*.sdf
+syn/logs/*.cmd
 syn/fv/
 syn/genus.log*
 syn/genus.cmd*
+syn/.pbs_*
 
 # Editor & Python temp files
 __pycache__/
